@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Merry Christmas 手机畅享版</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%);
+            font-family: 'Times New Roman', serif;
+            user-select: none;
+            -webkit-touch-callout: none; /* 禁止iOS长按菜单 */
+        }
+
+        canvas {
+            display: block;
+        }
+
+        /* 文字容器：默认（电脑）样式 */
+        #text-overlay {
+            position: absolute;
+            top: 50%;
+            left: 15%; 
+            transform: translateY(-50%);
+            pointer-events: none;
+            z-index: 10;
+            text-align: left;
+            min-width: 300px;
+            transition: all 0.5s ease;
+        }
+
+        .art-text {
+            color: #fffae0;
+            font-weight: bold;
+            text-shadow: 
+                0 0 10px rgba(255, 215, 0, 0.8), 
+                0 0 20px rgba(255, 140, 0, 0.6);
+            opacity: 0;
+            animation: slideIn 3s ease-out forwards;
+        }
+
+        .en-text {
+            font-family: 'Brush Script MT', 'Comic Sans MS', cursive;
+            font-size: 4.5rem;
+            line-height: 1.2;
+        }
+
+        .cn-text {
+            font-family: 'KaiTi', 'STKaiti', 'SimSun', serif;
+            font-size: 3.5rem; 
+            margin-top: 5px;
+            animation-delay: 0.5s; 
+        }
+
+        /* 手机端适配样式 */
+        @media (max-width: 768px) {
+            #text-overlay {
+                left: 50%;
+                top: 82%; /* 放在底部 */
+                transform: translate(-50%, -50%);
+                text-align: center;
+                width: 100%;
+                min-width: auto;
+            }
+            .en-text { font-size: 2.8rem; }
+            .cn-text { font-size: 2.2rem; }
+        }
+
+        @keyframes slideIn {
+            0% { opacity: 0; transform: translateY(20px) scale(0.9); filter: blur(5px); }
+            100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+
+        /* 音乐按钮 */
+        #music-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 215, 0, 0.5);
+            color: #fffae0;
+            font-size: 1.5rem;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* 手机端增大触摸区域 */
+            padding: 5px; 
+            cursor: pointer;
+        }
+
+        .rotate-anim { animation: spin 3s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        #click-hint {
+            position: absolute;
+            top: 50%; 
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            text-align: center;
+            color: #fffae0;
+            font-size: 1.1rem;
+            pointer-events: none;
+            z-index: 20;
+            text-shadow: 0 0 5px #000;
+            animation: pulse 1.5s infinite;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        @keyframes pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <div id="music-btn">🎵</div>
+    <div id="click-hint">🎄 点击屏幕开启圣诞祝福 🎄</div>
+
+    <div id="text-overlay">
+        <div class="art-text en-text">Merry Christmas</div>
+        <div class="art-text cn-text">出现</div>
+    </div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        // 判断设备类型
+        const isMobile = window.innerWidth < 768;
+
+        // ================= 1. 在线音乐模块 (MP3版) =================
+        
+        // ⚠️⚠️⚠️ 请在这里修改你的文件名 ⚠️⚠️⚠️
+        // 如果你的文件叫 jingle.mp3，请把下面的 'music.mp3' 改成 'jingle.mp3'
+        // 注意：大小写必须完全一致！
+        const audioFileName = 'M5000048fYO949XLYM(1).mp3'; 
+
+        const musicURL = `https://ruoke12138.github.io/${audioFileName}`;
+        
+        const bgm = new Audio(musicURL);
+        bgm.loop = true; // 设置循环播放
+        bgm.volume = 0.6; // 音量设置 (0.0 到 1.0)
+
+        let isPlaying = false;
+
+        function toggleMusic() {
+            const btn = document.getElementById('music-btn');
+            const hint = document.getElementById('click-hint');
+
+            if (bgm.paused) {
+                // 尝试播放
+                const playPromise = bgm.play();
+                
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        isPlaying = true;
+                        btn.classList.add('rotate-anim');
+                        btn.style.opacity = '1';
+                        hint.style.display = 'none'; // 隐藏提示文字
+                    }).catch(error => {
+                        console.error("播放失败:", error);
+                        // 如果播放失败（通常是因为链接错误），给个提示
+                        console.log("请检查文件名是否正确，或者GitHub Pages是否已更新完毕。");
+                    });
+                }
+            } else {
+                // 暂停
+                bgm.pause();
+                isPlaying = false;
+                btn.classList.remove('rotate-anim');
+                btn.style.opacity = '0.5';
+            }
+        }
+
+        // 交互逻辑：支持 click 和 touchstart
+        const btn = document.getElementById('music-btn');
+        const handleInteract = (e) => {
+            e.stopPropagation();
+            toggleMusic();
+        };
+        btn.addEventListener('click', handleInteract);
+        btn.addEventListener('touchstart', handleInteract);
+
+        // 首次点击屏幕自动播放
+        const oneTimePlay = () => {
+            if (bgm.paused) toggleMusic();
+        };
+        window.addEventListener('click', oneTimePlay, { once: true });
+        window.addEventListener('touchstart', oneTimePlay, { once: true });
+
+
+        // ================= 2. 视觉特效模块 (高性能版) =================
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let particles = [];
+        
+        // 针对手机优化参数
+        const SETTINGS = {
+            // 手机上减少粒子数，但增加粒子大小，保持视觉效果
+            leafCount: isMobile ? 3000 : 8000, 
+            trunkCount: isMobile ? 200 : 400, 
+            lightCount: isMobile ? 300 : 600, 
+            ornamentCount: isMobile ? 150 : 250, 
+            snowCount: isMobile ? 200 : 500,
+            rotationSpeed: 0.004,
+            // 手机上偏移量为0（居中），电脑上偏移150
+            treeXOffset: isMobile ? 0 : 150, 
+            treeYOffset: isMobile ? 20 : 80, // 手机上稍微往上提一点
+            particleScale: isMobile ? 1.4 : 1.0 // 手机粒子放大1.4倍
+        };
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            // 重新判断是否移动端（处理屏幕旋转）
+            const newIsMobile = window.innerWidth < 768;
+            if (newIsMobile !== isMobile) {
+                location.reload(); // 如果切换模式，刷新页面以重置参数
+            }
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor(type, x, y, z) {
+                this.type = type; 
+                this.x = x; this.y = y; this.z = z;
+                this.ox = x; this.oz = z; this.oy = y;
+                this.blinkOffset = Math.random() * 100;
+                
+                // 基础大小调整
+                const baseSize = SETTINGS.particleScale;
+
+                if (type === 'leaf') {
+                    const hue = 120 + Math.random() * 30; 
+                    const sat = 60 + Math.random() * 40;
+                    const distRatio = Math.sqrt(x*x + z*z) / 200;
+                    const light = 15 + distRatio * 30 + Math.random() * 10;
+                    this.color = `hsla(${hue}, ${sat}%, ${light}%,`;
+                    this.size = (Math.random() * 1.2 + 0.4) * baseSize; 
+                    this.alphaBase = 0.8;
+                } else if (type === 'trunk') {
+                    this.color = `hsla(30, 40%, 20%,`;
+                    this.size = (Math.random() * 1.5 + 1) * baseSize;
+                    this.alphaBase = 0.9;
+                } else if (type === 'light') {
+                    const isGold = Math.random() > 0.3;
+                    this.color = `hsla(${isGold ? 45 : Math.random() * 360}, 100%, 70%,`;
+                    this.size = (Math.random() * 2 + 1) * baseSize;
+                    this.alphaBase = 1;
+                } else if (type === 'ornament') {
+                    this.color = `hsla(${Math.random() > 0.5 ? 350 : 210}, 80%, 60%,`;
+                    this.size = (Math.random() * 3 + 2) * baseSize;
+                    this.alphaBase = 1;
+                } else if (type === 'star') {
+                    this.color = `hsla(50, 100%, 80%,`;
+                    this.size = (Math.random() * 2 + 1) * baseSize;
+                    this.alphaBase = 1;
+                } else if (type === 'snow') {
+                    this.color = `hsla(0, 0%, 100%,`;
+                    this.size = (Math.random() * 2 + 0.5) * baseSize;
+                    this.vy = Math.random() * 2.0 + 1.5; 
+                    this.vx = (Math.random() - 0.5) * 0.8;
+                    this.alphaBase = 0.7;
+                } else if (type === 'ground') {
+                    this.color = `hsla(210, 20%, 90%,`;
+                    this.size = (Math.random() * 2) * baseSize;
+                    this.alphaBase = 0.3;
+                }
+            }
+
+            update(time, angleY) {
+                if (this.type !== 'snow') {
+                    const cos = Math.cos(angleY);
+                    const sin = Math.sin(angleY);
+                    this.x = this.ox * cos - this.oz * sin;
+                    this.z = this.oz * cos + this.ox * sin;
+                } else {
+                    this.y += this.vy;
+                    this.x += this.vx;
+                    if (this.y > height/2 + 350) {
+                        this.y = -height/2 - 350;
+                        this.x = (Math.random()-0.5) * width;
+                    }
+                }
+            }
+
+            draw(ctx, time) {
+                // 手机上FOV稍微调小，减少鱼眼变形
+                const fov = isMobile ? 350 : 400; 
+                const scale = fov / (fov + this.z + 500);
+                if (scale < 0) return;
+                
+                // 使用配置的偏移量
+                const x2d = this.x * scale + width / 2 + SETTINGS.treeXOffset; 
+                const y2d = this.y * scale + height / 2 + SETTINGS.treeYOffset;
+
+                let alpha = this.alphaBase;
+                if (this.type === 'light') alpha = 0.4 + 0.6 * Math.sin(time * 0.005 + this.blinkOffset);
+                else if (this.type === 'star') alpha = 0.5 + 0.5 * Math.sin(time * 0.01 + this.blinkOffset);
+
+                ctx.fillStyle = this.color + alpha + ')';
+                ctx.beginPath();
+                ctx.arc(x2d, y2d, this.size * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function init() {
+            particles = [];
+            const treeHeight = isMobile ? 420 : 500; // 手机上树稍微矮一点，适配屏幕比例
+            const treeTop = isMobile ? -240 : -280;
+            
+            // 1. 树叶
+            const layers = 80;
+            for (let i = 0; i < layers; i++) {
+                const yRel = i / layers; 
+                const y = treeTop + yRel * treeHeight;
+                const maxRadius = 10 + Math.pow(yRel, 1.1) * 200; 
+                const count = Math.floor(SETTINGS.leafCount / layers * 2 * yRel) + 10; 
+                
+                const branchCount = 6 + Math.floor(Math.random() * 3);
+                const twist = i * 0.3; 
+                for (let j = 0; j < count; j++) {
+                    const angleBase = (j / count) * Math.PI * 2;
+                    const wave = Math.sin(angleBase * branchCount + twist);
+                    const radiusPercent = 0.3 + 0.7 * Math.pow(Math.random(), 0.8);
+                    const r = maxRadius * radiusPercent * (0.8 + 0.2 * wave); 
+                    const x = Math.cos(angleBase) * r;
+                    const z = Math.sin(angleBase) * r;
+                    
+                    if (Math.random() < 0.03 && radiusPercent > 0.9) particles.push(new Particle('light', x, y, z));
+                    else if (Math.random() < 0.02 && radiusPercent > 0.8) particles.push(new Particle('ornament', x, y, z));
+                    else particles.push(new Particle('leaf', x, y + (Math.random()-0.5)*10, z));
+                }
+            }
+
+            // 2. 树干
+            for (let i = 0; i < SETTINGS.trunkCount; i++) {
+                const h = Math.random() * treeHeight;
+                const angle = Math.random() * Math.PI * 2;
+                particles.push(new Particle('trunk', Math.cos(angle)*Math.random()*8, treeTop+h, Math.sin(angle)*Math.random()*8));
+            }
+
+            // 3. 星星
+            for(let i=0; i< (isMobile?60:100); i++) {
+                const r = Math.random() * 18;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI;
+                particles.push(new Particle('star', r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta) + treeTop - 10, r * Math.cos(phi)));
+            }
+
+            // 4. 地面
+            for (let i = 0; i < (isMobile?300:600); i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const r = 50 + Math.random() * 300;
+                particles.push(new Particle('ground', Math.cos(angle)*r, treeTop+treeHeight+10, Math.sin(angle)*r));
+            }
+
+            // 5. 雪花
+            for (let i = 0; i < SETTINGS.snowCount; i++) {
+                particles.push(new Particle('snow', (Math.random()-0.5)*width, (Math.random()-0.5)*height, (Math.random()-0.5)*600));
+            }
+        }
+
+        let angleY = 0, time = 0;
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            
+            const gradient = ctx.createRadialGradient(width/2+(isMobile?0:150), height/2, 0, width/2+(isMobile?0:150), height/2, 900);
+            gradient.addColorStop(0, '#162433'); 
+            gradient.addColorStop(0.6, '#05080c');
+            gradient.addColorStop(1, '#000');
+            ctx.fillStyle = gradient; 
+            ctx.fillRect(0, 0, width, height);
+
+            angleY += SETTINGS.rotationSpeed; 
+            time += 16;
+            
+            // 简单的性能保护：如果太卡（time间隔大），跳过一些排序
+            particles.sort((a, b) => b.z - a.z);
+            particles.forEach(p => { p.update(time, angleY); p.draw(ctx, time); });
+            
+            requestAnimationFrame(animate);
+        }
+
+        init();
+        animate();
+    </script>
+</body>
+</html>
